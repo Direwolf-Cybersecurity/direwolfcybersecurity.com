@@ -29,9 +29,10 @@
  *   animation always ends on that exact string. On the Home band the figure's `[data-stat]` item
  *   gets `data-count="armed"` (its accent bar at scale 0) and then `"run"` (the bar grows on the
  *   same curve, from the same frame).
- * - Flow (`[data-flow]`, Home "How it works"; `full` tier only): played once when its steps are in
+ * - Flow (`[data-flow]`, Home "How it works"; `full` tier only): plays when its steps are in
  *   view (all of them when they fit in 90% of the viewport, otherwise enough of them to cover 85%
- *   of it); it stops by itself after 4.25 s and offers Replay. Paused while off-screen. Carried
+ *   of it), then loops, resting 1.2 s between 4.25 s runs. A quiet pause / play toggle
+ *   (`[data-flow-toggle]`) stops and resumes it (WCAG 2.2.2). Paused while off-screen. Carried
  *   past without playing (a fling, a jump), its lines are drawn, so they are never left undrawn.
  * - Card light (`[data-spotlight]` grids, fine pointers, `full` tier, not lite): writes the
  *   pointer position to `--mx` / `--my` on the hovered link card through CSSOM, at most once a
@@ -47,6 +48,8 @@
  * and layout are computed once rather than once per element (motion spec section 8: no forced
  * reflow).
  */
+
+import { flowControl } from '../data/flow';
 
 const root = document.documentElement;
 const tier = getComputedStyle(root).getPropertyValue('--motion-tier').trim() || 'off';
@@ -300,69 +303,135 @@ function flowInView(rect: DOMRectReadOnly): boolean {
 /**
  * The Home flow (src/components/SystemFlow.astro, "Flow" in global.css). States on the figure:
  * `.is-armed` (lines at scale 0, waiting: the figure was below the fold at load), `.is-running`
- * (the 4.25 s run), `.is-drawn` (lines drawn, never drawn again: set after the first run, when the
- * figure is on screen at load, on Play, and when the steps are carried above the viewport before
- * the run has started), `.is-paused` (off-screen). The run ends when every one of its animations
- * has finished (paused time does not count); no timer is involved.
+ * (a 4.25 s run), `.is-drawn` (lines drawn, never drawn again: set after the first run, when the
+ * figure is on screen at load, under Save-Data, and when the steps are carried above the viewport
+ * before the run has started), `.is-paused` (off-screen). A run ends when every one of its
+ * animations has finished (paused time does not count); no timer times the run itself.
+ *
+ * It loops (owner choice 2026-11-29): after each run it rests 1.2 s, then runs again over the
+ * already-drawn lines. A quiet pause / play toggle (`[data-flow-toggle]`) lets a visitor stop the
+ * motion, which an auto-playing loop past ~5 s needs to meet WCAG 2.2.2: Pause freezes the current
+ * run and cancels the rest timer; Play resumes it (or starts a run if the flow is resting). The
+ * loop never starts, and the control never shows, under Save-Data, reduced motion, or outside the
+ * `full` tier; reduced motion switched on mid-visit stops it and hides the control.
  */
 function setUpFlow(figure: HTMLElement, armed: boolean): void {
   const steps = figure.querySelector('ol');
-  const button = figure.querySelector<HTMLButtonElement>('[data-flow-replay]');
+  const button = figure.querySelector<HTMLButtonElement>('[data-flow-toggle]');
   const label = button?.querySelector('[data-label]');
   if (!steps || !button || !label) return;
   const state = figure.classList;
 
-  const end = () => {
+  /** Every animation in the figure: paused and resumed together, so the control stops all motion. */
+  const flowAnimations = () => figure.getAnimations({ subtree: true });
+  /** A run's own animations (pulses, node and frame lights); a run ends when these finish. */
+  const runAnimations = () =>
+    flowAnimations().filter(
+      (a) => a instanceof CSSAnimation && a.animationName.startsWith('flow-'),
+    );
+
+  let userPaused = false; // the visitor pressed Pause
+  let onScreen = true; // the steps are in the viewport
+  let started = false; // the first run has begun
+  let first = true; // the first start waits 400 ms
+  let gapTimer = 0; // the rest between loops
+
+  const clearGap = () => {
+    if (gapTimer) {
+      window.clearTimeout(gapTimer);
+      gapTimer = 0;
+    }
+  };
+  // After a run the lines stay drawn, so the next loop only travels the pulses again.
+  const scheduleNext = () => {
+    clearGap();
+    if (stopped || userPaused || lite || !onScreen) return;
+    gapTimer = window.setTimeout(() => {
+      gapTimer = 0;
+      state.add('is-drawn');
+      run();
+    }, 1200);
+  };
+  function end(): void {
     state.remove('is-running');
     state.add('is-drawn');
-    button.classList.remove('is-play');
-    button.classList.add('is-shown');
-    label.textContent = 'Replay';
-  };
+    scheduleNext();
+  }
   const run = () => {
-    if (stopped || state.contains('is-running')) return;
+    if (stopped || userPaused || !onScreen || state.contains('is-running')) return;
     state.add('is-running');
-    const animations = figure
-      .getAnimations({ subtree: true })
-      .filter((a) => a instanceof CSSAnimation && a.animationName.startsWith('flow-'));
     // Rejects only if a run animation is cancelled (reduced motion, a layout change across
-    // 1,024 px): the flow then rests, drawn, unless reduced motion has already put it there.
-    Promise.all(animations.map((a) => a.finished)).then(end, () => {
+    // 1,024 px): end() still rests the flow, drawn, unless reduced motion has already stopped it.
+    Promise.all(runAnimations().map((a) => a.finished)).then(end, () => {
       if (!stopped) end();
     });
   };
+
+  const setLabel = () => {
+    button.classList.toggle('is-play', userPaused);
+    label.textContent = userPaused ? flowControl.playLabel : flowControl.pauseLabel;
+  };
+  const pause = () => {
+    userPaused = true;
+    clearGap();
+    for (const a of flowAnimations()) {
+      try {
+        a.pause();
+      } catch {
+        // An animation that cannot pause is left as it is.
+      }
+    }
+    setLabel();
+  };
+  const play = () => {
+    userPaused = false;
+    setLabel();
+    if (state.contains('is-running')) {
+      for (const a of flowAnimations()) {
+        try {
+          a.play();
+        } catch {
+          // An animation that cannot resume is left as it is.
+        }
+      }
+    } else {
+      state.add('is-drawn');
+      run();
+    }
+  };
+  button.addEventListener('click', () => (userPaused ? play() : pause()));
+
   settleFlow = (stop) => {
     if (stop) {
+      // Reduced motion switched on: stop looping, rest drawn, hide the control.
+      userPaused = true;
+      clearGap();
       state.remove('is-armed', 'is-running', 'is-paused');
       state.add('is-drawn');
       button.classList.remove('is-shown');
     } else if (state.contains('is-running')) {
+      // Back-forward-cache restore mid-run: finish this run; the loop then continues.
       state.remove('is-paused');
       settle(figure);
     }
   };
-  // Replay and Play add nothing but the run (lines already drawn); the button stays shown and
-  // enabled throughout, so focus is never lost.
-  button.addEventListener('click', () => {
-    state.add('is-drawn');
-    run();
-  });
 
+  // Under Save-Data the flow stays the static, drawn diagram, never starts by itself, and shows no
+  // control.
   if (lite) {
-    button.classList.add('is-shown', 'is-play');
-    label.textContent = 'Play';
-  } else {
-    state.add(armed ? 'is-armed' : 'is-drawn');
+    state.add('is-drawn');
+    return;
   }
+  state.add(armed ? 'is-armed' : 'is-drawn');
+  button.classList.add('is-shown'); // the control is available whenever the flow can play
 
   /*
-   * The observer pauses the run off-screen and is the trigger. An observer reports only
-   * threshold crossings, so while the steps are on screen and the run has not started, every
-   * scroll and resize frame also tests them (one read a frame): no scroll speed, zoom level or
-   * layout can leave the start test unmet while the steps sit in view.
+   * The observer pauses runs off-screen, resumes the loop on return, and is the trigger for the
+   * first run. An observer reports only threshold crossings, so while the steps are on screen and
+   * the first run has not started, every scroll and resize frame also tests them (one read a
+   * frame): no scroll speed, zoom level or layout can leave the start test unmet while the steps
+   * sit in view.
    */
-  let started = lite;
-  let first = true;
   const start = (rect: DOMRectReadOnly) => {
     if (started || !flowInView(rect)) return;
     started = true;
@@ -379,11 +448,17 @@ function setUpFlow(figure: HTMLElement, armed: boolean): void {
   new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        state.toggle('is-paused', !entry.isIntersecting);
-        if (started) continue;
-        listen(entry.isIntersecting);
-        if (entry.isIntersecting) start(entry.boundingClientRect);
-        // Carried above the viewport before the run could start: draw the lines.
+        onScreen = entry.isIntersecting;
+        state.toggle('is-paused', !onScreen);
+        if (!onScreen) clearGap();
+        if (started) {
+          // Back in view between loops: resume looping.
+          if (onScreen && !userPaused && !state.contains('is-running')) scheduleNext();
+          continue;
+        }
+        listen(onScreen);
+        if (onScreen) start(entry.boundingClientRect);
+        // Carried above the viewport before the first run could start: draw the lines.
         else if (entry.boundingClientRect.bottom <= 0) state.add('is-drawn');
       }
       first = false;

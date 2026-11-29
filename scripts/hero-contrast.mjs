@@ -9,11 +9,18 @@
 // (scripts/lib/freeze.mjs semantics: pause, then currentTime = t), makes the hero's text
 // transparent through CSSOM (style.setProperty, which the Content Security Policy allows),
 // screenshots the page, decodes it with sharp and, for every line box of every text element (the
-// eyebrow, the h1, the subhead, both buttons' labels and the proof points; line boxes from
-// Range.getClientRects()), compares the text's colour with every pixel behind it. Frames: rest,
+// eyebrow, the h1, the subhead and both buttons' labels; the proof-point strip was removed on
+// 2026-11-28; line boxes from Range.getClientRects()), compares the text's colour with every pixel
+// behind it. Frames: rest,
 // t = 0, t = 600 ms, t = 1,400 ms (mid-pulse) and, when the optional edge-light is rendered
 // (ImageSlot `glint`), t = 2,000 ms (mid-edge-light). Fails under 4.5:1, warns under 4.6:1, and
 // prints the worst line per frame and overall. Exit code 1 on failure.
+//
+// After the proof-point strip was removed on 2026-11-28 the text block reserves the strip's old
+// vertical space (`md:pb-24` in src/pages/index.astro, a class already in the stylesheet) so the
+// centred subhead does not re-centre onto the brighter shield at 768-1060 px. With that reserve all
+// 19 widths pass; the worst is 4.63:1 (subhead line 3 at 390 px, a phone width the reserve, which
+// starts at md, does not touch).
 //
 // Usage: node scripts/hero-contrast.mjs [dist-dir]
 
@@ -118,9 +125,6 @@ async function main() {
           ...[...hero.querySelectorAll('a.btn')].map(
             (el, i) => /** @type {[string, Element]} */ ([`button ${i + 1}`, el]),
           ),
-          ...[...hero.querySelectorAll('ul li span')].map(
-            (el, i) => /** @type {[string, Element]} */ ([`proof point ${i + 1}`, el]),
-          ),
         ];
         const out = [];
         for (const [label, element] of targets) {
@@ -140,9 +144,9 @@ async function main() {
         }
         return out;
       }, heroSelector);
-      if (elements.length < 7) {
+      if (elements.length < 5) {
         failures.push(
-          `${width}px: expected at least 7 hero text elements, found ${elements.length}`,
+          `${width}px: expected at least 5 hero text elements, found ${elements.length}`,
         );
       }
 

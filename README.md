@@ -46,7 +46,7 @@ and on every pull request.
 ## Layout
 
 ```
-src/pages/        home, services, platform, about, contact, compliance, security, legal/*
+src/pages/        home, services, nist-800-171, platform, about, contact, compliance, security, legal/*
 src/components/   header, footer, BrandLogo, ImageSlot, Icon, stats band, cards, forms, legal layout
 src/content/      legal documents (MDX with versioned frontmatter)
 src/data/         services, pricing, stats (cited third-party figures), images (the five image

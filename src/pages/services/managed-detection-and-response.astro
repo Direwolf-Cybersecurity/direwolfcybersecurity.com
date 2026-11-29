@@ -1,0 +1,61 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Section from '../../components/Section.astro';
+import CallToAction from '../../components/CallToAction.astro';
+import WhatYouGet from '../../components/WhatYouGet.astro';
+import ServiceDetail from '../../components/ServiceDetail.astro';
+import { services } from '../../data/services';
+import { getProduct, formatPrice } from '../../data/pricing';
+
+/*
+ * Dedicated page for managed detection and response (owner review 2026-11-28: each core service
+ * reachable from its own page; claims register row A10). Every statement is approved copy reused
+ * from src/data/services.ts and its rows (A1, A2, A6, A8 for the lede and "What you get"; A9 for
+ * the scope note; the shared ServiceDetail carries "Who it is for" and the quote link). The
+ * PageHeader carries the service's kicker, name and lede; nothing new is claimed here. The note is
+ * labelled "Note:" (not "Honest limits:"), which would imply the page lists every limit; it states
+ * the one scope limit (row A9) and drops the restated "around the clock" claim that repeated the
+ * lede (review 2026-11-28). Icons stay absent or static near the AI-SOC wording (motion copy rule
+ * 9); the page adds no CSS of its own.
+ */
+const service = services.find((item) => item.id === 'mdr');
+if (!service) throw new Error('services.ts: no "mdr" service');
+const product = getProduct(service.productId);
+const price = product.priceUsd === null ? undefined : formatPrice(product);
+const shortName = service.name.toLowerCase();
+
+const description =
+  'Managed detection and response from Direwolf Cybersecurity: AI security analysts and responders work every endpoint alert around the clock, with human oversight from Direwolf.';
+---
+
+<BaseLayout title={service.name} description={description}>
+  <PageHeader eyebrow={service.kicker} title={service.name} lede={service.lede} />
+
+  <Section>
+    <div class="card p-6 md:p-8" data-reveal>
+      <WhatYouGet items={service.whatYouGet} columns={2} level="h2" />
+    </div>
+
+    <ServiceDetail service={service} price={price} shortName={shortName} />
+
+    <p class="text-muted mt-6 max-w-prose text-sm" data-reveal>
+      <span class="text-fg font-semibold">Note:</span> This service works the alerts your endpoints
+      report through the EDR agent.
+    </p>
+
+    <p class="mt-10 max-w-3xl text-sm" data-reveal>
+      <span class="font-semibold">Related:</span>{' '}
+      <a href="/services/managed-endpoint-protection/" class="link">
+        managed endpoint protection (EDR)
+      </a>
+      , which supplies the endpoint alerts. See{' '}
+      <a href="/services/" class="link">
+        all our services
+      </a>
+      .
+    </p>
+  </Section>
+
+  <CallToAction contactHref="/contact/?topic=mdr" flushTop />
+</BaseLayout>

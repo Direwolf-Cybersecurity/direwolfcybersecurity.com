@@ -1,0 +1,59 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Section from '../../components/Section.astro';
+import CallToAction from '../../components/CallToAction.astro';
+import WhatYouGet from '../../components/WhatYouGet.astro';
+import ServiceDetail from '../../components/ServiceDetail.astro';
+import { services } from '../../data/services';
+import { getProduct, formatPrice } from '../../data/pricing';
+
+/*
+ * Dedicated page for managed endpoint protection (EDR) (owner review 2026-11-28: each core service
+ * reachable from its own page; claims register row A10). All copy is reused from
+ * src/data/services.ts and row A4. The note says this is endpoint protection, not IT management
+ * (row A5's retired endpoint-management service: no RMM or IT management). It no longer uses "MSP",
+ * which rows F5, A5 and A6 forbid as a Direwolf term even in a negation, and it is labelled "Note:"
+ * not "Honest limits:" (review 2026-11-28). No vendor is named until the partner agreement is
+ * signed (rule 5, rows V1 and A4); the page adds no CSS.
+ */
+const service = services.find((item) => item.id === 'endpoint-protection');
+if (!service) throw new Error('services.ts: no "endpoint-protection" service');
+const product = getProduct(service.productId);
+const price = product.priceUsd === null ? undefined : formatPrice(product);
+const shortName = service.name.replace(/ \(EDR\)$/, '').toLowerCase();
+
+const description =
+  'Managed endpoint protection (EDR) from Direwolf Cybersecurity: an enterprise EDR agent on your Windows, macOS and Linux endpoints, deployed and managed for you, reporting to the Direwolf AI SOC.';
+---
+
+<BaseLayout title={service.name} description={description}>
+  <PageHeader eyebrow={service.kicker} title={service.name} lede={service.lede} />
+
+  <Section>
+    <div class="card p-6 md:p-8" data-reveal>
+      <WhatYouGet items={service.whatYouGet} columns={2} level="h2" />
+    </div>
+
+    <ServiceDetail service={service} price={price} shortName={shortName} />
+
+    <p class="text-muted mt-6 max-w-prose text-sm" data-reveal>
+      <span class="text-fg font-semibold">Note:</span> This is endpoint protection, not general IT
+      management.
+    </p>
+
+    <p class="mt-10 max-w-3xl text-sm" data-reveal>
+      <span class="font-semibold">Related:</span>{' '}
+      <a href="/services/managed-detection-and-response/" class="link">
+        managed detection and response
+      </a>
+      , which works the alerts these endpoints report. See{' '}
+      <a href="/services/" class="link">
+        all our services
+      </a>
+      .
+    </p>
+  </Section>
+
+  <CallToAction contactHref="/contact/?topic=endpoint-protection" flushTop />
+</BaseLayout>

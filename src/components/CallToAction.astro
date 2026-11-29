@@ -17,10 +17,16 @@ interface Props {
    * its own bottom padding (Home, after Experience), so the two paddings do not stack into a gap.
    */
   flushTop?: boolean;
+  /**
+   * Where "Contact us" leads: the contact page, optionally with a topic it preselects (the NIST SP
+   * 800-171 page sends `?topic=compliance-readiness`).
+   */
+  contactHref?: string;
 }
 
 const {
   flushTop = false,
+  contactHref = '/contact/',
   title = 'Ready when you are.',
   text = PLATFORM_LIVE
     ? 'Create your account, choose the services you need, and deploy sensors from your dashboard. Prefer to talk first? We are happy to.'
@@ -43,7 +49,7 @@ const {
             Sign up
           </a>
         )}
-        <a href="/contact/" class:list={['btn', PLATFORM_LIVE ? 'btn-secondary' : 'btn-primary']}>
+        <a href={contactHref} class:list={['btn', PLATFORM_LIVE ? 'btn-secondary' : 'btn-primary']}>
           Contact us
         </a>
       </div>

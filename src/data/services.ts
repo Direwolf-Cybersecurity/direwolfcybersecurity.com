@@ -179,6 +179,20 @@ export const services: Service[] = [
 ];
 
 /**
+ * Each featured service's own dedicated page (owner review 2026-11-28, claims register row A10),
+ * used by both the Home core cards (`src/pages/index.astro`) and the Services page's "Learn more"
+ * links (`src/pages/services.astro`). Compliance readiness has no new page; its dedicated page is
+ * the NIST SP 800-171 and CMMC page. Typed by `Service['id']`, so every featured service must have
+ * a target and none can render with an undefined link.
+ */
+export const detailPages: Record<Service['id'], string> = {
+  mdr: '/services/managed-detection-and-response/',
+  'endpoint-protection': '/services/managed-endpoint-protection/',
+  'penetration-testing': '/services/penetration-testing/',
+  'compliance-readiness': '/nist-800-171/',
+};
+
+/**
  * The other services (owner decision 2026-10-29; register rows R2-R12, one row per service), each
  * shown on /services/ as a short card in its group: the name, one sentence and what you get. `id`
  * is the card's anchor on /services/ and the contact-form topic code its quote link preselects.
@@ -294,7 +308,8 @@ export const moreServices: MoreService[] = [
   },
   {
     id: 'fractional-security-officer',
-    name: 'Fractional security officer',
+    // "vCISO" approved by the owner on 2026-11-28 (claims register row R11).
+    name: 'Fractional security officer (vCISO)',
     group: 'plan-and-lead',
     icon: 'compass',
     summary:

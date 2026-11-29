@@ -8,7 +8,14 @@ import Icon from '../components/Icon.astro';
 import ServiceFit from '../components/ServiceFit.astro';
 import StatFigure from '../components/StatFigure.astro';
 import WhatYouGet from '../components/WhatYouGet.astro';
-import { serviceGroups, servicesByGroup, type Service } from '../data/services';
+import ServiceDetail from '../components/ServiceDetail.astro';
+import {
+  serviceGroups,
+  servicesByGroup,
+  detailPages,
+  type Service,
+  type ServiceGroupId,
+} from '../data/services';
 import { threatStats, statsNote } from '../data/stats';
 import { hasImage } from '../data/images';
 import { getProduct, formatPrice } from '../data/pricing';
@@ -32,12 +39,31 @@ import type { IconName } from '../data/icons';
  * always an inline callout in the copy column, with the note that it is not a Direwolf result
  * (claims register rule 13).
  *
+ * The "Who it is for" line, the call-to-action row and the footnote are the shared
+ * src/components/ServiceDetail.astro, used here and on the dedicated service pages under /services/
+ * (owner review 2026-11-28, claims register row A10). Each core service also carries a "Learn more"
+ * link to its own page: the four featured services to the four new pages (`detailPages`, shared
+ * with src/data/services.ts) and compliance readiness to the NIST SP 800-171 and CMMC page;
+ * consulting and the vCISO to /services/consulting-and-vciso/ from the risk analysis and fractional
+ * security officer short cards (`moreDetailPages`).
+ *
  * Calls to action: "Request a quote" on every service, preselecting its contact-form topic (the
  * service's id). While a product has no price (row P1) no price line is shown; once a price is
  * entered the detailed service's button reads "Ask about ..." with the price beside it. Icons
  * beside compliance wording stay static (motion copy rule 9): the Compliance readiness tile, and
  * every short card and the figure, whose icons never draw.
  */
+
+// `detailPages` (each core service's dedicated page; owner review 2026-11-28, claims register row
+// A10) is imported from src/data/services.ts and shared with the Home core cards. Compliance
+// readiness has no new page: its dedicated page is the NIST SP 800-171 and CMMC page.
+
+// The consulting and vCISO page gathers the consulting (risk analysis) and fractional security
+// officer offers, so both short cards link to it.
+const moreDetailPages: Record<string, string> = {
+  'risk-analysis': '/services/consulting-and-vciso/',
+  'fractional-security-officer': '/services/consulting-and-vciso/',
+};
 const detail = (service: Service) => {
   const product = getProduct(service.productId);
   return {
@@ -49,11 +75,37 @@ const detail = (service: Service) => {
   };
 };
 
+// Light pointer links under two group ledes. The NIST SP 800-171 and CMMC links (owner requests
+// 2026-11-28, claims register row N1) open the top of that page, whose "Ways to work with us" cards
+// link straight back here. "Plan and lead" also points to the Consulting and vCISO page by its
+// registered title (row A10), so the fifth Home card's destination is named on the Services page
+// too (owner review 2026-11-28, review 2026-11-28).
+const groupLinks: Partial<Record<ServiceGroupId, { href: string; text: string }[]>> = {
+  'comply-and-prove': [
+    {
+      href: '/nist-800-171/',
+      text: 'How we help with NIST SP 800-171 and CMMC for defense contracts',
+    },
+  ],
+  'plan-and-lead': [
+    {
+      href: '/nist-800-171/',
+      text: 'Using a vCISO or cyber GRC for NIST SP 800-171 and CMMC',
+    },
+    {
+      href: '/services/consulting-and-vciso/',
+      text: 'Consulting and vCISO',
+    },
+  ],
+};
+
 // The explainer section has the page background, so the first group is tinted and they alternate.
 const groups = servicesByGroup.map((group, index) => ({
   ...group,
   tinted: index % 2 === 0,
+  links: groupLinks[group.id],
   featured: group.featured.map(detail),
+  more: group.more.map((item) => ({ ...item, learnMoreHref: moreDetailPages[item.id] })),
 }));
 
 const description =
@@ -142,6 +194,13 @@ const terms: { icon: IconName; short: string; long: string; text: string }[] = [
             {group.title}
           </h2>
           <p class="text-muted mt-4 text-lg">{group.lede}</p>
+          {group.links?.map((link) => (
+            <p class="mt-4 text-sm font-medium">
+              <a href={link.href} class="link">
+                {link.text}
+              </a>
+            </p>
+          ))}
         </div>
 
         {group.featured.map(({ service, stat, image, price, shortName }) => (
@@ -194,33 +253,12 @@ const terms: { icon: IconName; short: string; long: string; text: string }[] = [
               </div>
             )}
 
-            <div class="mt-10" data-reveal>
-              <p class="max-w-3xl">
-                <span class="font-semibold">Who it is for:</span>{' '}
-                <span class="text-muted">{service.whoItIsFor}</span>
-              </p>
-              <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
-                <a href={`/contact/?topic=${service.id}`} class="btn btn-primary">
-                  {price ? (
-                    `Ask about ${shortName}`
-                  ) : (
-                    <>
-                      Request a quote<span class="sr-only"> for {shortName}</span>
-                    </>
-                  )}
-                </a>
-                {price && <p class="text-muted text-sm">{price}</p>}
-              </div>
-              {service.footnote && (
-                <p class="text-muted mt-6 max-w-prose text-xs">
-                  {service.footnote} See our{' '}
-                  <a href="/compliance/" class="link">
-                    Compliance page
-                  </a>{' '}
-                  for the current status of the CMMC program.
-                </p>
-              )}
-            </div>
+            <ServiceDetail
+              service={service}
+              price={price}
+              shortName={shortName}
+              learnMoreHref={detailPages[service.id]}
+            />
           </article>
         ))}
 
@@ -243,10 +281,15 @@ const terms: { icon: IconName; short: string; long: string; text: string }[] = [
                   <span class="font-semibold">You get:</span>{' '}
                   <span class="text-muted">{item.youGet}</span>
                 </p>
-                <p class="mt-auto pt-5 text-sm">
+                <p class="mt-auto flex flex-col gap-2 pt-5 text-sm">
                   <a href={`/contact/?topic=${item.id}`} class="link">
                     Request a quote<span class="sr-only"> for {item.name}</span>
                   </a>
+                  {item.learnMoreHref && (
+                    <a href={item.learnMoreHref} class="link">
+                      Learn more<span class="sr-only"> about {item.name}</span>
+                    </a>
+                  )}
                 </p>
               </li>
             ))}

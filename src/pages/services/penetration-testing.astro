@@ -1,0 +1,59 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Section from '../../components/Section.astro';
+import CallToAction from '../../components/CallToAction.astro';
+import WhatYouGet from '../../components/WhatYouGet.astro';
+import ServiceDetail from '../../components/ServiceDetail.astro';
+import { services } from '../../data/services';
+import { getProduct, formatPrice } from '../../data/pricing';
+
+/*
+ * Dedicated page for penetration testing (owner review 2026-11-28: each core service reachable from
+ * its own page; claims register row A10). All copy is reused from src/data/services.ts and row A7.
+ * The note keeps "no test can promise to find every weakness" (row A7) and no longer lists the
+ * not-offered services, because row A7 forbids "red team" as a Direwolf term even in a negation; it
+ * is labelled "Note:" not "Honest limits:". The Related line no longer links straight to the NIST
+ * SP 800-171 and CMMC page, because a bare pairing leans toward implying a test "satisfies" or
+ * "meets" a framework (row A7 forbidden) (review 2026-11-28). The page adds no CSS of its own.
+ */
+const service = services.find((item) => item.id === 'penetration-testing');
+if (!service) throw new Error('services.ts: no "penetration-testing" service');
+const product = getProduct(service.productId);
+const price = product.priceUsd === null ? undefined : formatPrice(product);
+const shortName = service.name.toLowerCase();
+
+const description =
+  'Penetration testing from Direwolf Cybersecurity: scoped tests of your networks, web applications and cloud configuration, with a written report of what we found and how to fix it.';
+---
+
+<BaseLayout title={service.name} description={description}>
+  <PageHeader eyebrow={service.kicker} title={service.name} lede={service.lede} />
+
+  <Section>
+    <div class="card p-6 md:p-8" data-reveal>
+      <WhatYouGet items={service.whatYouGet} columns={2} level="h2" />
+    </div>
+
+    <ServiceDetail service={service} price={price} shortName={shortName} />
+
+    <p class="text-muted mt-6 max-w-prose text-sm" data-reveal>
+      <span class="text-fg font-semibold">Note:</span> Penetration testing only. No test can promise
+      to find every weakness.
+    </p>
+
+    <p class="mt-10 max-w-3xl text-sm" data-reveal>
+      <span class="font-semibold">Related:</span>{' '}
+      <a href="/services/#vulnerability-scanning" class="link">
+        vulnerability scanning
+      </a>{' '}
+      (scheduled scans, not a penetration test). See{' '}
+      <a href="/services/" class="link">
+        all our services
+      </a>
+      .
+    </p>
+  </Section>
+
+  <CallToAction contactHref="/contact/?topic=penetration-testing" flushTop />
+</BaseLayout>

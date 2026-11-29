@@ -8,7 +8,7 @@ const description =
   'Where Direwolf Cybersecurity stands on NIST SP 800-171 and CMMC Level 2, where the Direwolf Platform is built to run, how it is designed to protect data, and what we do not claim.';
 
 /** Update when this page is re-checked against docs/claims-register.md. */
-const lastReviewed = { iso: '2026-11-09', label: 'November 9, 2026' };
+const lastReviewed = { iso: '2026-11-28', label: 'November 28, 2026' };
 
 // Claims register rows C1, C2, H1 (long form) with H2, and H4/H5 with H6 (first sentence). Row C1,
 // from the owner's review of 2026-11-09 (owner decision 4): "aligned" describes the Platform's
@@ -53,7 +53,18 @@ const notClaimed = [
     eyebrow="Compliance"
     title="What we claim, what we are pursuing, and what we do not claim"
     lede="Compliance statements are easy to make and hard to back up. This page says precisely where Direwolf stands, and it changes when our status changes."
-  />
+  >
+    {/* This page is Direwolf's own standing; help with a customer's own program is on the NIST SP
+    800-171 and CMMC page (owner requests 2026-11-28, claims register row N1), which links back
+    here. */}
+    <p class="mt-6 text-sm font-medium">
+      Looking for help with your own program?{' '}
+      <a href="/nist-800-171/" class="link">
+        See how we help with NIST SP 800-171 and CMMC
+      </a>
+      .
+    </p>
+  </PageHeader>
 
   <Section id="posture" title="Our posture">
     <dl class="mt-8 grid gap-6 md:grid-cols-2">

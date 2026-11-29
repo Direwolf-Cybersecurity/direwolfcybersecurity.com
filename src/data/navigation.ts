@@ -3,19 +3,34 @@ export interface NavLink {
   href: string;
 }
 
-/** Header navigation, in order. */
+/**
+ * Header navigation, in order. "NIST & CMMC" (owner requests 2026-11-28: the tab, then "can the NIST
+ * 800-171 TAB BE ON PRIMAERILY nist, AND CMMC ?"; claims register row N1) is one audience page
+ * placed after Services, never the site's headline (row F5). Its URL stays /nist-800-171/.
+ *
+ * Trimmed on 2026-11-28 (owner review of Home and Services): the header shows only Home, Services,
+ * NIST & CMMC and About. "Platform" and "Contact" are dropped from this list; the header's blue
+ * "Contact us" button (src/components/Header.astro, unchanged) still carries contact, so /contact/
+ * stays reachable. The owner asked only for the top tab to go, so /platform/ is kept findable: it
+ * stays in the footer "Company" column (companyNav) even though it is out of the header (owner
+ * decision 2026-11-29). It is also still linked in-text to /platform/#security from the Security
+ * page and the Privacy Policy, and stays in the sitemap.
+ */
 export const primaryNav: NavLink[] = [
   { label: 'Home', href: '/' },
   { label: 'Services', href: '/services/' },
-  { label: 'Platform', href: '/platform/' },
+  { label: 'NIST & CMMC', href: '/nist-800-171/' },
   { label: 'About', href: '/about/' },
-  { label: 'Contact', href: '/contact/' },
 ];
 
-/** Footer "Company" column. */
+/**
+ * Footer "Company" column. Keeps Contact and Platform: Platform was dropped from the header on
+ * 2026-11-28 but kept here so the page stays findable (owner decision 2026-11-29).
+ */
 export const companyNav: NavLink[] = [
   { label: 'About us', href: '/about/' },
   { label: 'Services', href: '/services/' },
+  { label: 'NIST & CMMC', href: '/nist-800-171/' },
   { label: 'Platform', href: '/platform/' },
   { label: 'Contact', href: '/contact/' },
 ];
