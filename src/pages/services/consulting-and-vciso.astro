@@ -1,0 +1,84 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Section from '../../components/Section.astro';
+import CallToAction from '../../components/CallToAction.astro';
+import Icon from '../../components/Icon.astro';
+import { moreServices } from '../../data/services';
+
+/*
+ * Dedicated page for consulting and the vCISO (owner review 2026-11-28: each core service reachable
+ * from its own page; claims register row A10). It gathers the risk analysis service (row R8), the
+ * fractional security officer (vCISO, row R11) and compliance tracking (GRC, row R5). The lede and
+ * meta description name those three to match the cards below (review 2026-11-28: the earlier
+ * "security consulting through our risk analysis service ... and cyber GRC" did not match the card
+ * names). Each card's copy is reused verbatim from src/data/services.ts (moreServices); the vCISO
+ * card uses "Ask for a scoping call" (row R11) and no card repeats the Services-page link (that was
+ * circular with the Services cards' "Learn more"). The closing call to action is the plain one, so
+ * no single contact topic is preselected for a page that covers three offers; each card preselects
+ * its own. Icons are static (motion copy rule 9 near the compliance words); the page adds no CSS.
+ */
+const ids = ['risk-analysis', 'fractional-security-officer', 'compliance-tracking'];
+const offers = ids.map((id) => {
+  const offer = moreServices.find((item) => item.id === id);
+  if (!offer) throw new Error(`services.ts: no "${id}" service`);
+  return offer;
+});
+
+const description =
+  'Risk analysis, a fractional security officer (vCISO) and compliance tracking (GRC) from Direwolf Cybersecurity, for any small or mid-size business.';
+---
+
+<BaseLayout title="Consulting and vCISO" description={description}>
+  <PageHeader
+    eyebrow="Services"
+    title="Consulting and vCISO"
+    lede="Risk analysis, a fractional security officer (vCISO) and compliance tracking (GRC), for any small or mid-size business."
+  />
+
+  <Section>
+    <ul class="grid gap-6 md:grid-cols-3" data-reveal="stagger">
+      {offers.map((offer) => (
+        <li class="card flex flex-col">
+          <span class="icon-tile">
+            <Icon name={offer.icon} class="h-5 w-5" />
+          </span>
+          <h2 class="mt-5 text-lg font-semibold">{offer.name}</h2>
+          <p class="text-muted mt-2 text-sm leading-relaxed">{offer.summary}</p>
+          <p class="mt-4 text-sm">
+            <span class="font-semibold">You get:</span>{' '}
+            <span class="text-muted">{offer.youGet}</span>
+          </p>
+          <p class="mt-auto pt-5 text-sm">
+            <a href={`/contact/?topic=${offer.id}`} class="link">
+              {offer.id === 'fractional-security-officer'
+                ? 'Ask for a scoping call'
+                : 'Request a quote'}
+              <span class="sr-only"> for {offer.name}</span>
+            </a>
+          </p>
+        </li>
+      ))}
+    </ul>
+
+    <p class="text-muted mt-10 max-w-prose text-sm" data-reveal>
+      <span class="text-fg font-semibold">Note:</span> Readiness and advisory support. Direwolf does
+      not certify organizations, is not an assessor, and does not give legal advice. The fractional
+      security officer (vCISO) is offered on request, after a scoping call.
+    </p>
+
+    <p class="mt-6 max-w-3xl text-sm" data-reveal>
+      <span class="font-semibold">For defense contracts:</span> see how we help with{' '}
+      <a href="/nist-800-171/" class="link">
+        NIST SP 800-171 and CMMC
+      </a>
+      , or browse{' '}
+      <a href="/services/" class="link">
+        all our services
+      </a>
+      .
+    </p>
+  </Section>
+
+  <CallToAction flushTop />
+</BaseLayout>

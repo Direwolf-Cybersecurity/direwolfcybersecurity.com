@@ -24,7 +24,7 @@
 // - Copy rule 9 (motion spec 7.1): on every page, no drawing icon sits in an item whose text names
 //   a certification, a compliance framework or the ownership status.
 // - No layout shift: the cumulative layout-shift score is 0 (every shift counted, input or not)
-//   through load, scrolling, the flow run, Replay by mouse and keyboard, hovering and pressing.
+//   through load, scrolling, the flow run, hovering and pressing.
 //
 // Exit code 1 on any failure.
 //
@@ -59,7 +59,14 @@ const widths = [
   { width: 375, height: 812 },
   { width: 1280, height: 800 },
 ];
-const standardHeaders = ['/services/', '/platform/', '/compliance/', '/about/', '/contact/'];
+const standardHeaders = [
+  '/services/',
+  '/nist-800-171/',
+  '/platform/',
+  '/compliance/',
+  '/about/',
+  '/contact/',
+];
 const calmHeaders = ['/security/', '/legal/'];
 const hero = 'section[aria-labelledby="hero-heading"]';
 const flow = '[data-flow]';
@@ -295,9 +302,6 @@ async function checkReducedMotionEverywhere(browser) {
       `reduced motion: the flow was armed or run (${state.flow})`,
     );
   }
-  await page.goto(`${origin}/`, { waitUntil: 'load' });
-  const button = await styleOf(page, '.flow-replay', null, ['display']);
-  expect(button?.display === 'none', 'reduced motion: the flow button is displayed');
   await close();
 }
 
@@ -599,8 +603,11 @@ async function checkHeroAndStats(browser) {
   for (const viewport of widths) {
     const { page, close } = await open(browser, `hero ${viewport.width}`, { viewport });
     await page.goto(`${origin}/`, { waitUntil: 'load' });
+    // The proof-point strip was removed on 2026-11-28 (owner review), so the hero no longer has the
+    // proof-icon draws (draw-x / icon-draw) or the rail pulse (trace). The image still settles and
+    // the eyebrow still sweeps.
     const names = (await animationsIn(page, hero)).map((a) => a.name);
-    for (const name of ['hero-settle', 'draw-x', 'trace', 'icon-draw', 'accent-sweep']) {
+    for (const name of ['hero-settle', 'accent-sweep']) {
       expect(names.includes(name), `hero ${viewport.width}: no ${name} animation`);
     }
     await sleep(2500);
@@ -673,11 +680,6 @@ async function checkHeroAndStats(browser) {
       const fig = document.querySelector('[data-flow]');
       /** @param {Element} el */
       const opacity = (el) => getComputedStyle(el).opacity;
-      /** @param {string} sel */
-      const display = (sel) => {
-        const el = fig?.querySelector(sel);
-        return el ? getComputedStyle(el).display : '';
-      };
       return {
         bars: [...document.querySelectorAll('[data-stat]')].map(
           (item) => getComputedStyle(item, '::before').transform,
@@ -696,7 +698,6 @@ async function checkHeroAndStats(browser) {
           };
         }),
         pulses: [...(fig?.querySelectorAll('.flow-pulse') ?? [])].map(opacity),
-        button: display('.flow-replay'),
         icons: [
           ...document.querySelectorAll(
             '.icon-draw-reveal :is(path, circle, rect, line, polyline, polygon, ellipse)',
@@ -727,10 +728,6 @@ async function checkHeroAndStats(browser) {
     expect(
       state.pulses.every((o) => o === '0'),
       `no JavaScript ${viewport.width}: a pulse is visible`,
-    );
-    expect(
-      state.button === 'none',
-      `no JavaScript ${viewport.width}: the Replay button is displayed`,
     );
     expect(state.frame === '1px', `no JavaScript ${viewport.width}: the frame is not drawn`);
     expect(
@@ -793,8 +790,10 @@ const flowClass = (page) =>
 
 /** @param {import('playwright-core').Browser} browser */
 async function checkFlow(browser) {
-  // (1) The run lasts 4.25 s (+/- 150 ms) and nothing runs 5 s after it starts; (4) no layout
-  // shift through load, a full scroll, the run and Replay by mouse and by keyboard.
+  // (1) The first run lasts 4.25 s (+/- 150 ms) and draws the lines; the flow then loops (a second
+  // run begins after the ~1.2 s rest); the pause / play control is shown; (4) no layout shift
+  // through load, a full scroll and the run. (Owner choice 2026-11-29: loop with a quiet pause /
+  // play toggle, which an auto-playing loop past ~5 s needs to meet WCAG 2.2.2.)
   for (const viewport of widths) {
     const { page, close } = await open(browser, `flow ${viewport.width}`, { viewport });
     await page.goto(`${origin}/`, { waitUntil: 'load' });
@@ -826,44 +825,60 @@ async function checkFlow(browser) {
       Math.abs(duration - 4250) <= 150,
       `flow ${viewport.width}: the run took ${duration} ms, expected 4,250 +/- 150 ms`,
     );
-    const elapsed = await page.evaluate((s) => performance.now() - s, start);
-    if (elapsed < 5000) await sleep(5000 - elapsed);
-    const live = await running(page, flow);
-    expect(live.length === 0, `flow ${viewport.width}: animations running 5 s after the start`);
-    const replay = page.locator('[data-flow-replay]');
-    expect(await replay.isVisible(), `flow ${viewport.width}: Replay not shown after the run`);
-    expect(
-      (await replay.textContent())?.replace(/\s+/g, ' ').trim() === 'Replay the illustration',
-      `flow ${viewport.width}: the button is not "Replay the illustration"`,
-    );
-    await replay.click();
-    expect(
-      /\bis-running\b/.test(await flowClass(page)),
-      `flow ${viewport.width}: Replay did not run`,
-    );
+    // It loops: a second run begins after the rest (within 4 s, well before another full run).
     await page.waitForFunction(
-      (sel) => !document.querySelector(sel)?.classList.contains('is-running'),
+      (sel) => document.querySelector(sel)?.classList.contains('is-running'),
       flow,
-      { timeout: 10000 },
+      { timeout: 4000 },
     );
-    await replay.focus();
-    await page.keyboard.press('Enter');
+    const control = page.locator('[data-flow-toggle]');
     expect(
-      /\bis-running\b/.test(await flowClass(page)),
-      `flow ${viewport.width}: Enter on Replay did not run`,
+      (await control.count()) === 1,
+      `flow ${viewport.width}: the pause / play control is missing`,
+    );
+    expect(await control.isVisible(), `flow ${viewport.width}: the control is not visible`);
+    expect(
+      (await control.evaluate((el) => el.tagName)) === 'BUTTON',
+      `flow ${viewport.width}: the control is not a <button>`,
     );
     expect(
-      await page.evaluate(() => document.activeElement?.hasAttribute('data-flow-replay') === true),
-      `flow ${viewport.width}: focus left the Replay button`,
-    );
-    await page.waitForFunction(
-      (sel) => !document.querySelector(sel)?.classList.contains('is-running'),
-      flow,
-      { timeout: 10000 },
+      ((await control.evaluate((el) => el.textContent)) ?? '').trim().length > 0,
+      `flow ${viewport.width}: the control has no accessible name`,
     );
     await scrollTo(page, 1e6);
     await sleep(200);
     expect((await shift(page)) === 0, `flow ${viewport.width}: layout shift ${await shift(page)}`);
+    await close();
+  }
+
+  // (1b) The pause / play control stops and resumes the motion (WCAG 2.2.2): while a run plays,
+  // Pause stops every animation in the figure; Play resumes the run.
+  {
+    const { page, close } = await open(browser, 'flow control', { viewport: widths[1] });
+    await page.goto(`${origin}/`, { waitUntil: 'load' });
+    await scrollTo(page, flow);
+    await page.waitForFunction(
+      (sel) => document.querySelector(sel)?.classList.contains('is-running'),
+      flow,
+    );
+    const control = page.locator('[data-flow-toggle]');
+    await control.click();
+    await sleep(150);
+    expect(
+      (await running(page, flow)).length === 0,
+      `flow control: motion still running after Pause (${(await running(page, flow)).map((a) => a.name).join(', ')})`,
+    );
+    await control.click();
+    await page.waitForFunction(
+      (sel) => document.querySelector(sel)?.classList.contains('is-running'),
+      flow,
+      { timeout: 4000 },
+    );
+    await sleep(100);
+    expect(
+      (await running(page, flow)).length > 0,
+      'flow control: motion did not resume after Play',
+    );
     await close();
   }
 
@@ -941,7 +956,7 @@ async function checkFlow(browser) {
     }
   }
 
-  // (5) Reduced motion, (6) forced colours and more contrast: never armed or run, no button.
+  // (5) Reduced motion, (6) forced colours and more contrast: never armed or run, no control.
   for (const [
     label,
     options,
@@ -965,8 +980,10 @@ async function checkFlow(browser) {
       classes.every((c) => !/\bis-(armed|running)\b/.test(c)),
       `flow ${label}: armed or run (${classes.join(' | ')})`,
     );
-    const button = await styleOf(page, '.flow-replay', null, ['display']);
-    expect(button?.display === 'none', `flow ${label}: the button is displayed`);
+    expect(
+      !(await page.locator('[data-flow-toggle]').isVisible()),
+      `flow ${label}: the control is shown`,
+    );
     if (label === 'reduced motion') {
       const anims = await animationsIn(page, flow);
       expect(anims.length === 0, `flow ${label}: ${anims.length} animation(s) in the figure`);
@@ -974,7 +991,8 @@ async function checkFlow(browser) {
     await close();
   }
 
-  // (7) Save-Data: lite, never starts by itself, Play runs it once, then Replay.
+  // (7) Save-Data: lite; the flow stays drawn, never starts by itself, and shows no control. The
+  // card light is off.
   {
     const { page, close } = await open(
       browser,
@@ -987,37 +1005,22 @@ async function checkFlow(browser) {
       await page.evaluate(() => document.documentElement.classList.contains('motion-lite')),
       'flow save-data: <html> lacks .motion-lite',
     );
-    const heroPulse = await styleOf(page, `${hero} .hero-proof`, '::after', ['animation-name']);
-    expect(heroPulse?.['animation-name'] === 'none', 'flow save-data: the hero pulse still runs');
     await scrollTo(page, flow);
     await sleep(1200);
     expect(
       !/\bis-(armed|running)\b/.test(await flowClass(page)),
       'flow save-data: armed or started by itself',
     );
-    const button = page.locator('[data-flow-replay]');
-    expect(await button.isVisible(), 'flow save-data: the Play button is not visible');
     expect(
-      (await button.textContent())?.replace(/\s+/g, ' ').trim() === 'Play the illustration',
-      'flow save-data: the button is not "Play the illustration"',
-    );
-    await button.click();
-    expect(/\bis-running\b/.test(await flowClass(page)), 'flow save-data: Play did not run');
-    await page.waitForFunction(
-      (sel) => !document.querySelector(sel)?.classList.contains('is-running'),
-      flow,
-      { timeout: 10000 },
-    );
-    expect(
-      (await button.textContent())?.replace(/\s+/g, ' ').trim() === 'Replay the illustration',
-      'flow save-data: the label did not become "Replay"',
+      !(await page.locator('[data-flow-toggle]').isVisible()),
+      'flow save-data: the control is shown',
     );
     const card = await styleOf(page, '.card-lift', '::before', ['display']);
     expect(card?.display === 'none', 'flow save-data: the card light is on');
     await close();
   }
 
-  // (8) Reduced motion switched on mid-run: drawn at once, no run, no button.
+  // (8) Reduced motion switched on mid-run: drawn at once, no run, no control.
   {
     const { page, close } = await open(browser, 'flow reduce mid-run', { viewport: widths[1] });
     await page.goto(`${origin}/`, { waitUntil: 'load' });
@@ -1035,8 +1038,8 @@ async function checkFlow(browser) {
       `flow reduce mid-run: not settled (${classes})`,
     );
     expect(
-      !(await page.locator('[data-flow-replay]').isVisible()),
-      'flow reduce mid-run: the button is shown',
+      !(await page.locator('[data-flow-toggle]').isVisible()),
+      'flow reduce mid-run: the control is shown',
     );
     expect(
       (await running(page, flow)).length === 0,

@@ -1,0 +1,810 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import Section from '../components/Section.astro';
+import CallToAction from '../components/CallToAction.astro';
+import Icon from '../components/Icon.astro';
+import type { IconName } from '../data/icons';
+
+/*
+ * NIST SP 800-171 and CMMC for defense contractors. Owner requests of 2026-11-28: first the page
+ * ("make sure it's clear to everyone that I do consulting, vCISO, and cyber GRC work, and more
+ * specifically, we are capable of assisting orgs getting NIST 800-171 compliant. CMMC has been
+ * stopped but NIST 800-171 is still required. ... Maybe we can make a specific tab for this."),
+ * then its refocus ("can the NIST 800-171 TAB BE ON PRIMAERILY nist, AND CMMC ?"). The tab reads
+ * "NIST & CMMC" and the URL stays /nist-800-171/. The consulting, vCISO and cyber GRC offers stay,
+ * shorter, under "Ways to work with us". One audience page, never the site's headline (claims
+ * register row F5); Direwolf's own standing stays on the Compliance page (rows C1, C2), which this
+ * page points to and which points back here.
+ *
+ * Every statement is in docs/claims-register.md, section "NIST SP 800-171 page": rows N1 (page
+ * frame, pointers, security consulting), N2 (cyber GRC), N3 (CMMC status), N4 (DFARS clauses), N5
+ * (False Claims Act settlements), N6 (how we help), N7 (what we do not do, footnotes), N8 (what
+ * NIST SP 800-171 and CMMC are: the two kinds of information, the three levels, SPRS and the
+ * affirmation) and N9 (Phase 1 and what still applies); the vCISO card is row R11 and the
+ * standing card row C2's short form and sentence. The regulatory facts of rows N8 and N9 come only
+ * from primary government sources read on 2026-11-28 (eCFR: 32 CFR part 170 and 32 CFR 2002.4;
+ * acquisition.gov: FAR 4.1901 and 52.204-21; csrc.nist.gov and nvlpubs.nist.gov: NIST SP 800-171
+ * Rev. 2 and NIST SP 800-172; the Federal Register), each linked beside its statement. Wording
+ * rules that bind this page: no "ready",
+ * "compliant", "certified", "aligned", "RPO" or "C3PAO" (rule 4: "third-party Level 2
+ * assessments" and "an authorized assessor" instead), no FedRAMP (rule 2), no team forms for
+ * Direwolf's people (rule 8, row A2), no "tracker" for the service (rule 9), no price (row P1), no
+ * outcome promised, and Direwolf never presented as an assessor or certifier. The settlements are
+ * public Department of Justice records, each shown on its own with its own source and the
+ * Department's own "allegations only" qualifier (rule 13, as amended 2026-11-28: no figures from
+ * different sources combined). Each allegation keeps the release's own date range and scope (row
+ * N5's Evidence).
+ *
+ * Section order (refocus of 2026-11-28): what NIST SP 800-171 and CMMC are, where CMMC stands, how
+ * we help, the contract clauses, the False Claims Act settlements, the ways to work with us, then
+ * the limits. The page header's lede carries the owner's core message (row N3's heading wording)
+ * so a reader who stops at the top still gets it (review of the refocus, 2026-11-28). Tones
+ * alternate (default, surface, default, surface, default, surface, default); cards in a surface
+ * section carry `bg-bg`.
+ *
+ * Icons stay static (motion copy rule 9: compliance wording throughout), and the page adds no CSS
+ * of its own (the stylesheet is near its cap, docs/design-direction.md "Budgets and checks"): it
+ * uses only classes other pages and components also use. The footnotes' bottom-padding utility,
+ * the one class used only here, was dropped in the review of the refocus (the call to action's own
+ * top padding spaces them; Tailwind reads class names in comments too, so it is not named here).
+ */
+
+/**
+ * Row N3 and launch runbook G10: the date of the last check of the CMMC program status against
+ * primary sources (the Department of War's own pages). 2026-10-23 until the owner opens
+ * https://dowcio.war.gov/CMMC/ in a browser; the re-check of 2026-11-28 reached secondary sources
+ * only, so it does not move this date. Set it to the day of that browser check, and update row N3
+ * (and the Compliance page's row C2 sentence if anything changed), before `main` is next pushed.
+ */
+const statusChecked = { iso: '2026-10-23', label: 'October 23, 2026' };
+
+/**
+ * Row N9: the day the eCFR was read for 32 CFR part 170's amendment history (a check of the
+ * rule's text, not of the program status above). Move it only with a new reading of the eCFR. The
+ * page names each date with what was checked (the Department of War's pages, the rule's text), so
+ * the two never read as one check.
+ */
+const ruleChecked = { iso: '2026-11-28', label: 'November 28, 2026' };
+
+const contactHref = '/contact/?topic=compliance-readiness';
+
+const description =
+  'Direwolf Cybersecurity helps defense contractors prepare, document and gather evidence for NIST SP 800-171 and prepare for CMMC, with security consulting, a fractional security officer (vCISO) and cyber GRC.';
+
+// `srPrefix` completes a short label (such as "170.15") for screen readers' links lists.
+type Source = { label: string; url: string; srPrefix?: string };
+
+// Primary government sources for rows N8 and N9, read 2026-11-28.
+const src = {
+  nist: {
+    label: 'NIST SP 800-171 Rev. 2 (NIST)',
+    url: 'https://csrc.nist.gov/pubs/sp/800/171/r2/upd1/final',
+  },
+  nistPdf: {
+    label: 'the publication (PDF)',
+    url: 'https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-171r2.pdf',
+    srPrefix: 'NIST SP 800-171 Rev. 2, ',
+  },
+  nist172: {
+    label: 'NIST SP 800-172 (NIST)',
+    url: 'https://csrc.nist.gov/pubs/sp/800/172/final',
+  },
+  part170: {
+    label: '32 CFR part 170',
+    url: 'https://www.ecfr.gov/current/title-32/subtitle-A/chapter-I/subchapter-G/part-170',
+  },
+  s1701: {
+    label: '32 CFR 170.1',
+    url: 'https://www.ecfr.gov/current/title-32/subtitle-A/chapter-I/subchapter-G/part-170/subpart-A/section-170.1',
+  },
+  s1703: {
+    label: '32 CFR 170.3',
+    url: 'https://www.ecfr.gov/current/title-32/subtitle-A/chapter-I/subchapter-G/part-170/subpart-A/section-170.3',
+  },
+  s1704: {
+    label: '32 CFR 170.4',
+    url: 'https://www.ecfr.gov/current/title-32/subtitle-A/chapter-I/subchapter-G/part-170/subpart-A/section-170.4',
+  },
+  s1705: {
+    label: '32 CFR 170.5',
+    url: 'https://www.ecfr.gov/current/title-32/subtitle-A/chapter-I/subchapter-G/part-170/subpart-A/section-170.5',
+  },
+  s17014: {
+    label: '32 CFR 170.14',
+    url: 'https://www.ecfr.gov/current/title-32/subtitle-A/chapter-I/subchapter-G/part-170/subpart-D/section-170.14',
+  },
+  s17015: {
+    label: '170.15',
+    url: 'https://www.ecfr.gov/current/title-32/subtitle-A/chapter-I/subchapter-G/part-170/subpart-D/section-170.15',
+    srPrefix: '32 CFR ',
+  },
+  s17016: {
+    label: '170.16',
+    url: 'https://www.ecfr.gov/current/title-32/subtitle-A/chapter-I/subchapter-G/part-170/subpart-D/section-170.16',
+    srPrefix: '32 CFR ',
+  },
+  s17017: {
+    label: '170.17',
+    url: 'https://www.ecfr.gov/current/title-32/subtitle-A/chapter-I/subchapter-G/part-170/subpart-D/section-170.17',
+    srPrefix: '32 CFR ',
+  },
+  s17018: {
+    label: '170.18',
+    url: 'https://www.ecfr.gov/current/title-32/subtitle-A/chapter-I/subchapter-G/part-170/subpart-D/section-170.18',
+    srPrefix: '32 CFR ',
+  },
+  s17022: {
+    label: '170.22',
+    url: 'https://www.ecfr.gov/current/title-32/subtitle-A/chapter-I/subchapter-G/part-170/subpart-D/section-170.22',
+    srPrefix: '32 CFR ',
+  },
+  fci: { label: 'FAR 4.1901', url: 'https://www.acquisition.gov/far/4.1901' },
+  far21: { label: 'FAR 52.204-21', url: 'https://www.acquisition.gov/far/52.204-21' },
+  cui: {
+    label: '32 CFR 2002.4',
+    url: 'https://www.ecfr.gov/current/title-32/subtitle-B/chapter-XX/part-2002/subpart-A/section-2002.4',
+  },
+  dfarsRule: {
+    label: 'Federal Register, September 10, 2025',
+    url: 'https://www.federalregister.gov/documents/2025/09/10/2025-17359/defense-federal-acquisition-regulation-supplement-assessing-contractor-implementation-of',
+  },
+} satisfies Record<string, Source>;
+
+const onThisPage: { id: string; icon: IconName; label: string }[] = [
+  { id: 'what-they-are', icon: 'file-search', label: 'What they are' },
+  { id: 'where-cmmc-stands', icon: 'landmark', label: 'Where CMMC stands' },
+  { id: 'how-we-help', icon: 'list-checks', label: 'How we help' },
+  { id: 'contract-clauses', icon: 'clipboard-list', label: 'Contract clauses' },
+  { id: 'accuracy', icon: 'scroll-text', label: 'False Claims Act cases' },
+  { id: 'ways-to-work', icon: 'compass', label: 'Ways to work with us' },
+  { id: 'limits', icon: 'shield', label: 'What we do not do' },
+];
+
+// Row N8: what each one is, in plain words.
+const basics: { title: string; text: string; sources: Source[] }[] = [
+  {
+    title: 'NIST SP 800-171',
+    text: 'A list of security requirements for keeping controlled unclassified information (CUI) confidential in systems outside the federal government, such as a contractor’s own. It has 110 requirements in 14 families, such as access control and incident response. NIST, the National Institute of Standards and Technology, publishes it. CMMC Level 2 uses its Revision 2. NIST replaced that revision with a newer one on May 14, 2024.',
+    sources: [src.nist, src.nistPdf, src.s1704, src.s17014],
+  },
+  {
+    title: 'CMMC',
+    text: 'The Cybersecurity Maturity Model Certification program is how the Department of War checks that defense contractors and subcontractors protect federal contract information (FCI) and CUI on their own systems. It sets which requirements apply at each level and who assesses them.',
+    sources: [src.s1701, src.s1705],
+  },
+];
+
+// Row N8: the two kinds of information, from their definitions.
+const information: { title: string; text: string; sources: Source[] }[] = [
+  {
+    title: 'Federal contract information (FCI)',
+    text: 'Information not meant for the public that the government provides under a contract, or that is created for the government under one. Information the government makes public is not FCI. Nor is simple transactional information, such as what is needed to process payments.',
+    sources: [src.fci],
+  },
+  {
+    title: 'Controlled unclassified information (CUI)',
+    text: 'Information that is not classified, but that a law, regulation or government-wide policy requires, or allows, agencies to protect or to share only under controls. It is information the government creates or holds, or that someone creates or holds for it.',
+    sources: [src.cui],
+  },
+];
+
+// Row N8: the three CMMC levels (32 CFR 170.14 to 170.18).
+const levels: { title: string; covers: string; requirements: string; assessed: string }[] = [
+  {
+    title: 'Level 1',
+    covers: 'Federal contract information (FCI).',
+    requirements:
+      'The 15 basic safeguarding requirements in the contract clause FAR 52.204-21 (FAR: the federal acquisition rules).',
+    assessed: 'By you, as a self-assessment, every year.',
+  },
+  {
+    title: 'Level 2',
+    covers: 'Controlled unclassified information (CUI).',
+    requirements: 'The 110 requirements of NIST SP 800-171 Rev. 2.',
+    assessed:
+      'By you, as a self-assessment, or, where the contract requires it, by an authorized third-party assessor, every three years.',
+  },
+  {
+    title: 'Level 3',
+    covers: 'CUI, generally for the Department’s most critical programs and technologies.',
+    requirements:
+      'Selected requirements from the February 2021 edition of NIST SP 800-172, a NIST supplement to NIST SP 800-171, on top of Level 2.',
+    assessed:
+      'By the government (the Defense Contract Management Agency), every three years, once you hold a final Level 2 status from a third-party assessment.',
+  },
+];
+
+// Row N8: the sources for the levels and the paragraph under them. Short labels carry a
+// screen-reader prefix so each link makes sense on its own.
+const levelSources: Source[] = [
+  src.s1703,
+  { ...src.s1704, label: '170.4', srPrefix: '32 CFR ' },
+  { ...src.s1705, label: '170.5', srPrefix: '32 CFR ' },
+  { ...src.s17014, label: '170.14', srPrefix: '32 CFR ' },
+  src.s17015,
+  src.s17016,
+  src.s17017,
+  src.s17018,
+  src.s17022,
+  src.far21,
+  src.nist172,
+];
+
+// Rows N3 and N9: where the program stands. Each card cites the page it rests on.
+const status: { title: string; text: string; sources: Source[] }[] = [
+  {
+    title: 'Phase 1, since November 10, 2025',
+    text: 'CMMC’s first phase began on November 10, 2025, when the defense acquisition rule that puts CMMC into contracts took effect. For this phase, the CMMC rule says that in applicable solicitations and contracts the Department intends to require a Level 1 or Level 2 self-assessment status before a contract can be awarded.',
+    sources: [src.s1703, src.dfarsRule],
+  },
+  {
+    title: 'CMMC: one phase suspended',
+    text: 'In July 2026 the Department of War suspended CMMC Phase 2, the step, due to start on November 10, 2026, that would have required third-party Level 2 assessments before applicable contracts could be awarded, and set up a task force to review the program. Phase 1 self-assessment requirements remain in place, and the Department said that in the meantime it would enforce NIST SP 800-171 Rev. 2 through self-assessments and selected government-led assessments.',
+    sources: [
+      {
+        label: 'Department of War release, July 13, 2026',
+        url: 'https://www.war.gov/News/Releases/Release/Article/4542329/forging-the-arsenal-of-freedom-department-of-war-suspends-cmmc-phase-ii-require/',
+      },
+    ],
+  },
+];
+
+// Row N6 (with rows C5, R5 and N8 for the steps they cover).
+const steps: { title: string; text: string }[] = [
+  {
+    title: 'Read your contracts with you',
+    text: 'We go through the cybersecurity clauses in your contracts with you, note the CMMC level each one names, if any, and agree which systems and information are in scope.',
+  },
+  {
+    title: 'Gap assessment',
+    text: 'A gap assessment against NIST SP 800-171 Rev. 2 for CUI (CMMC Level 2), or against the 15 basic safeguarding requirements where you handle only FCI (CMMC Level 1): what is in place for each requirement and what is missing.',
+  },
+  {
+    title: 'System Security Plan, POA&M and policies',
+    text: 'Drafting of your System Security Plan (the document that describes how you meet, or plan to meet, each requirement), plan of action and milestones (POA&M) and written policies, for your approval.',
+  },
+  {
+    title: 'Evidence for each requirement',
+    text: 'We help you collect the evidence for each requirement, such as policies, records, settings and screenshots, and keep it with that requirement’s status and plan of action, updated as you close gaps. With compliance tracking (GRC), we keep it current with you between your yearly affirmations.',
+  },
+  {
+    title: 'Your self-assessment',
+    text: 'We work through each requirement with you against those records, so you can work out your own NIST SP 800-171 score or CMMC self-assessment result before you enter it in SPRS. The result is yours.',
+  },
+  {
+    title: 'Preparing for a third-party assessment',
+    text: 'Where a contract requires a third-party Level 2 assessment, we help you prepare your records and evidence for it. An authorized assessor, not Direwolf, carries it out and decides the result.',
+  },
+];
+
+// Row N4. Each card cites the clause it rests on.
+const clauses: { title: string; text: string; sources: Source[] }[] = [
+  {
+    title: 'DFARS 252.204-7012',
+    text: 'This clause still makes a contractor’s own systems that process, store or transmit covered defense information (controlled information you receive from the Department, or create or handle, for the contract) subject to NIST SP 800-171, and still requires cyber incidents that affect them or that information to be reported to the Department within 72 hours of discovery.',
+    sources: [
+      {
+        label: 'DFARS 252.204-7012',
+        url: 'https://www.acquisition.gov/dfars/252.204-7012-safeguarding-covered-defense-information-and-cyber-incident-reporting.',
+      },
+    ],
+  },
+  {
+    title: 'DFARS 252.204-7021, the CMMC clause',
+    text: 'Where a contract carries it, you keep a current CMMC status at the level the contract names, enter your current self-assessment results where no third-party assessment applies, affirm every year that the requirements are still met, and pass the requirement on to your subcontractors. Results and affirmations go into SPRS.',
+    sources: [
+      {
+        label: 'DFARS 252.204-7021',
+        url: 'https://www.acquisition.gov/dfars/252.204-7021-contractor-compliance-cybersecurity-maturity-model-certification-level-requirements.',
+      },
+    ],
+  },
+  {
+    title: 'DFARS 252.204-7019 and 252.204-7020',
+    text: 'Where a solicitation or contract carries them, they call for a current NIST SP 800-171 assessment, not more than three years old, with its summary score posted in SPRS. A February 2026 class deviation (2026-O0025, an approved exception to the standard defense acquisition rules) changed the clauses used in new Department of War solicitations, so check which ones your contract carries.',
+    sources: [
+      {
+        label: 'DFARS 252.204-7019',
+        url: 'https://www.acquisition.gov/dfars/252.204-7019-notice-nist-sp-800-171-dod-assessment-requirements.',
+      },
+      {
+        label: 'DFARS 252.204-7020',
+        url: 'https://www.acquisition.gov/dfars/252.204-7020-nist-sp-800-171dod-assessment-requirements.',
+      },
+      {
+        label: 'class deviation 2026-O0025',
+        url: 'https://www.acq.osd.mil/dpap/dars/classdev/DFARS_RFO/Part-240/2026-O0025_TAB_A_Deviation_Memo_DFARS_240.pdf',
+      },
+    ],
+  },
+];
+
+// Row N5: four public settlements, each with its own Department of Justice release. Each
+// allegation keeps the release's own scope and date ranges (no range stretched).
+const settlements: {
+  name: string;
+  date: string;
+  amount: string;
+  alleged: string;
+  whistleblower?: string;
+  url: string;
+}[] = [
+  {
+    name: 'LOGZONE Inc.',
+    date: 'June 18, 2026',
+    amount: '$507,144',
+    alleged:
+      'Certain NIST SP 800-171 controls not implemented on two Navy contracts, May 2021 to March 2025. A Defense Contract Management Agency assessment resulted in a score of -170, on a scale from -203 to 110.',
+    url: 'https://www.justice.gov/opa/pr/alabama-defense-contractor-agrees-pay-507144-resolve-false-claims-act-liability-relating',
+  },
+  {
+    name: 'Honeywell Aerospace Inc.',
+    date: 'September 1, 2026',
+    amount: '$2,042,518',
+    alleged:
+      'NIST SP 800-171 requirements not met on one network under a Department of Defense contract, 2020 to 2023.',
+    whistleblower: '$375,823',
+    url: 'https://www.justice.gov/opa/pr/honeywell-aerospace-inc-agrees-pay-over-2m-settle-false-claims-act-allegations-failing',
+  },
+  {
+    name: 'ILC Dover LP and ILC Astrospace LLC',
+    date: 'November 3, 2026',
+    amount: '$13 million',
+    alleged:
+      'On Army, Missile Defense Agency and NASA contracts, at various times between January 2018 and October 2024: system security plans not developed, documented and periodically updated; not all controls in NIST SP 800-171 and 800-53 fully implemented; and plans of action and milestones not developed and implemented. From November 2020 to October 2024, no current NIST SP 800-171 assessment meeting the Department of Defense’s requirements submitted to the Department.',
+    whistleblower: '$2.35 million, to the companies’ former director of cybersecurity',
+    url: 'https://www.justice.gov/opa/pr/defense-and-aerospace-contractors-ilc-dover-and-ilc-astrospace-agree-pay-13m-resolve',
+  },
+  {
+    name: 'Johnson Controls Inc. and two subsidiaries',
+    date: 'November 13, 2026',
+    amount: '$5 million',
+    alleged:
+      'On contracts with NASA and the Departments of Defense, Energy and Justice, January 2018 to August 2025: no adequate system security plan or plan of action and milestones under NIST SP 800-171 contracts.',
+    whistleblower: '$850,000',
+    url: 'https://www.justice.gov/opa/pr/hvac-supplier-johnson-controls-inc-and-two-subsidiaries-agree-pay-5-million-settle',
+  },
+];
+
+// Rows N1, R11 and N2, shortened for the refocus. Each card links the matching service on the
+// Services page.
+const offers: {
+  icon: IconName;
+  title: string;
+  text: string;
+  note?: string;
+  links: { href: string; text: string }[];
+}[] = [
+  {
+    icon: 'file-search',
+    title: 'Security consulting',
+    text: 'We review where your security stands and give you a written plan for what to fix first. Ask for it as our risk analysis service.',
+    links: [{ href: '/services/#risk-analysis', text: 'About the risk analysis service' }],
+  },
+  {
+    icon: 'compass',
+    title: 'Fractional security officer (vCISO)',
+    text: 'Security program leadership from a Direwolf security professional: a security plan, regular reviews, and policies and reports, drafted for your approval.',
+    note: 'On request, after a scoping call.',
+    links: [
+      { href: '/contact/?topic=fractional-security-officer', text: 'Ask for a scoping call' },
+      {
+        href: '/services/#fractional-security-officer',
+        text: 'About the fractional security officer service',
+      },
+    ],
+  },
+  {
+    icon: 'folder-check',
+    title: 'Cyber GRC (governance, risk and compliance)',
+    text: 'We help you decide who owns security, keep a written record of your risks, and keep each requirement’s status and evidence current.',
+    links: [
+      {
+        href: '/services/#compliance-tracking',
+        text: 'About the compliance tracking (GRC) service',
+      },
+    ],
+  },
+];
+
+// Row N7.
+const limits: { lead: string; text: string }[] = [
+  {
+    lead: 'Certify you.',
+    text: 'Direwolf does not certify organizations and is not an assessor, and our work does not give you a CMMC status.',
+  },
+  {
+    lead: 'Promise a result.',
+    text: 'We do not promise an assessment result, a score or a contract award.',
+  },
+  {
+    lead: 'Make your affirmation for you.',
+    text: 'Your company enters its own score in SPRS and makes its own affirmation. We help you check that the records behind them are accurate.',
+  },
+  {
+    lead: 'Approve on your behalf.',
+    text: 'You approve every plan, policy and statement we draft.',
+  },
+  {
+    lead: 'Give legal advice.',
+    text: 'For which clauses apply to you and what they require, ask your counsel or contracting officer.',
+  },
+];
+---
+
+<BaseLayout
+  title="NIST SP 800-171 and CMMC for defense contractors"
+  description={description}
+  progress
+>
+  <PageHeader
+    eyebrow="NIST SP 800-171 and CMMC"
+    title="Help with NIST SP 800-171 and CMMC for your defense contracts"
+    lede="CMMC was paused in part, but NIST SP 800-171 still applies where your contract requires it. We help you prepare, document and gather evidence for NIST SP 800-171, and prepare for CMMC, step by step and in plain words."
+  >
+    <div class="mt-8">
+      <a href={contactHref} class="btn btn-primary">
+        Contact us
+      </a>
+    </div>
+    <nav aria-label="On this page" class="mt-8">
+      <ul class="flex flex-wrap gap-2 text-sm">
+        {onThisPage.map((item) => (
+          <li>
+            <a
+              href={`#${item.id}`}
+              class="border-line text-fg hover:border-accent inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 no-underline transition-colors"
+            >
+              <Icon name={item.icon} class="text-accent h-4 w-4" />
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </PageHeader>
+
+  <Section
+    id="what-they-are"
+    eyebrow="What they are"
+    title="NIST SP 800-171 and CMMC, in plain words"
+    lede="NIST SP 800-171 is a list of security requirements. CMMC is how the Department of War checks that defense contractors meet requirements like these."
+  >
+    <dl class="mt-10 grid gap-6 md:grid-cols-2">
+      {basics.map((item) => (
+        <div class="card flex flex-col">
+          <dt class="text-lg font-semibold">{item.title}</dt>
+          <dd class="text-muted mt-3 text-sm leading-relaxed">{item.text}</dd>
+          <dd class="text-muted mt-auto pt-4 text-xs">
+            {item.sources.length > 1 ? 'Sources: ' : 'Source: '}
+            {item.sources.map((source, index) => (
+              <>
+                {index > 0 && ', '}
+                <a href={source.url} class="link" rel="noopener noreferrer">
+                  {source.srPrefix && <span class="sr-only">{source.srPrefix}</span>}
+                  {source.label}
+                </a>
+              </>
+            ))}
+          </dd>
+        </div>
+      ))}
+    </dl>
+
+    <h3 class="mt-12 text-xl font-semibold">Two kinds of information</h3>
+    <dl class="mt-6 grid gap-6 md:grid-cols-2">
+      {information.map((item) => (
+        <div class="card flex flex-col">
+          <dt class="text-lg font-semibold">{item.title}</dt>
+          <dd class="text-muted mt-3 text-sm leading-relaxed">{item.text}</dd>
+          <dd class="text-muted mt-auto pt-4 text-xs">
+            Source:{' '}
+            {item.sources.map((source) => (
+              <a href={source.url} class="link" rel="noopener noreferrer">
+                {source.label}
+              </a>
+            ))}
+          </dd>
+        </div>
+      ))}
+    </dl>
+
+    <h3 class="mt-12 text-xl font-semibold">The three CMMC levels</h3>
+    <ul class="mt-6 grid gap-6 md:grid-cols-3">
+      {levels.map((level) => (
+        <li class="card flex flex-col">
+          <h4 class="text-lg font-semibold">{level.title}</h4>
+          <p class="text-muted mt-3 text-sm leading-relaxed">
+            <span class="text-fg font-semibold">For:</span> {level.covers}
+          </p>
+          <p class="text-muted mt-2 text-sm leading-relaxed">
+            <span class="text-fg font-semibold">Requirements:</span> {level.requirements}
+          </p>
+          <p class="text-muted mt-2 text-sm leading-relaxed">
+            <span class="text-fg font-semibold">Assessed:</span> {level.assessed}
+          </p>
+        </li>
+      ))}
+    </ul>
+    <div class="prose mt-8">
+      <p>
+        At every level the result is recorded in SPRS, the government’s Supplier Performance Risk
+        System. After each assessment, and every year, a senior official of your company affirms
+        there that the company has met the requirements and will keep meeting them. The Department
+        sets the level for each solicitation and contract, based on the type of information, FCI or
+        CUI, among other factors.
+      </p>
+    </div>
+    <p class="text-muted mt-4 text-xs">
+      Sources:{' '}
+      {levelSources.map((source, index) => (
+        <>
+          {index > 0 && ', '}
+          <a href={source.url} class="link" rel="noopener noreferrer">
+            {source.srPrefix && <span class="sr-only">{source.srPrefix}</span>}
+            {source.label}
+          </a>
+        </>
+      ))}
+    </p>
+  </Section>
+
+  <Section
+    id="where-cmmc-stands"
+    tone="surface"
+    eyebrow="Where CMMC stands"
+    title="CMMC was paused in part. NIST SP 800-171 still applies where your contract requires it."
+  >
+    <dl class="mt-10 grid gap-6 md:grid-cols-2">
+      {status.map((item) => (
+        <div class="card bg-bg flex flex-col">
+          <dt class="text-lg font-semibold">{item.title}</dt>
+          <dd class="text-muted mt-3 text-sm leading-relaxed">{item.text}</dd>
+          <dd class="text-muted mt-auto pt-4 text-xs">
+            {item.sources.length > 1 ? 'Sources: ' : 'Source: '}
+            {item.sources.map((source, index) => (
+              <>
+                {index > 0 && ', '}
+                <a href={source.url} class="link" rel="noopener noreferrer">
+                  {source.label}
+                </a>
+              </>
+            ))}
+          </dd>
+        </div>
+      ))}
+    </dl>
+    <div class="prose mt-8">
+      <p>
+        When we last checked the Department of War’s own pages, on{' '}
+        <time datetime={statusChecked.iso}>{statusChecked.label}</time>, we found no published
+        outcome of the CMMC review.
+      </p>
+      <p>
+        We also read the text of the CMMC rule,{' '}
+        <a href={src.part170.url} class="link" rel="noopener noreferrer">
+          32 CFR part 170
+        </a>
+        , on <time datetime={ruleChecked.iso}>{ruleChecked.label}</time>. It had not been changed
+        since it took effect on December 16, 2024.
+      </p>
+    </div>
+    <h3 class="mt-12 text-xl font-semibold">What still applies where your contract carries it</h3>
+    <ul class="prose mt-6 list-disc space-y-2 pl-6">
+      <li>
+        NIST SP 800-171 itself, through the defense contract clause DFARS 252.204-7012 (DFARS: the
+        defense acquisition rules). CMMC does not change that clause (
+        <a href={src.s1705.url} class="link" rel="noopener noreferrer">
+          32 CFR 170.5
+        </a>
+        ).{' '}
+        <a href="#contract-clauses" class="link">
+          See the contract clauses below
+        </a>
+        .
+      </li>
+      <li>
+        The Phase 1 self-assessment requirements, where your solicitation or contract carries them.
+      </li>
+    </ul>
+  </Section>
+
+  <Section
+    id="how-we-help"
+    eyebrow="How we help"
+    title="NIST SP 800-171 and CMMC, step by step"
+    lede="We prepare, document and gather evidence for NIST SP 800-171 Rev. 2 with you, and help you prepare for CMMC self-assessments and, where a contract requires one, a third-party Level 2 assessment."
+  >
+    <ol class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" data-reveal="stagger">
+      {steps.map((step, index) => (
+        <li class="card flex flex-col">
+          <span class="icon-tile font-semibold" aria-hidden="true">
+            {index + 1}
+          </span>
+          <h3 class="mt-5 text-lg font-semibold">{step.title}</h3>
+          <p class="text-muted mt-2 text-sm leading-relaxed">{step.text}</p>
+        </li>
+      ))}
+    </ol>
+    <p class="mt-10 text-sm font-semibold">
+      <a href={contactHref} class="link">
+        Contact us about NIST SP 800-171 and CMMC
+      </a>
+    </p>
+    <p class="mt-4 max-w-3xl text-sm">
+      <span class="font-semibold">Related services:</span>{' '}
+      <a href="/services/#compliance-readiness" class="link">
+        compliance readiness
+      </a>
+      ,{' '}
+      <a href="/services/#incident-response-readiness" class="link">
+        incident-response readiness
+      </a>{' '}
+      and{' '}
+      <a href="/services/#security-awareness-training" class="link">
+        security awareness training
+      </a>
+      .
+    </p>
+  </Section>
+
+  <Section
+    id="contract-clauses"
+    tone="surface"
+    eyebrow="Contract clauses"
+    title="Where these requirements come from in your contracts"
+    lede="The cybersecurity terms in defense contracts come from clauses like these. Each applies only where your contract carries it."
+  >
+    <p class="mt-6 max-w-3xl font-medium">
+      In short: if your contract carries these clauses, you still have to meet NIST SP 800-171,
+      score yourself, and report that score to the government.
+    </p>
+    <dl class="mt-8 grid gap-6 md:grid-cols-2">
+      {clauses.map((clause) => (
+        <div class="card bg-bg flex flex-col">
+          <dt class="text-lg font-semibold">{clause.title}</dt>
+          <dd class="text-muted mt-3 text-sm leading-relaxed">{clause.text}</dd>
+          <dd class="text-muted mt-auto pt-4 text-xs">
+            {clause.sources.length > 1 ? 'Sources: ' : 'Source: '}
+            {clause.sources.map((source, index) => (
+              <>
+                {index > 0 && ', '}
+                <a href={source.url} class="link" rel="noopener noreferrer">
+                  {source.label}
+                </a>
+              </>
+            ))}
+          </dd>
+        </div>
+      ))}
+    </dl>
+    <div class="prose mt-8">
+      <p>
+        Which clauses apply depends on your contract and its date. We read them with you; your
+        contracting officer or counsel has the final word.
+      </p>
+    </div>
+  </Section>
+
+  <Section
+    id="accuracy"
+    eyebrow="False Claims Act cases"
+    title="False Claims Act settlements over NIST SP 800-171"
+    lede="The U.S. Department of Justice has settled False Claims Act cases over NIST SP 800-171 in federal contracts. Four it announced in 2026:"
+  >
+    <ul class="mt-10 grid gap-6 md:grid-cols-2">
+      {settlements.map((item) => (
+        <li class="card flex flex-col">
+          <h3 class="text-lg font-semibold">{item.name}</h3>
+          <p class="mt-1 text-sm font-medium">
+            {item.amount}, announced {item.date}
+          </p>
+          <p class="text-muted mt-3 text-sm leading-relaxed">
+            <span class="text-fg font-semibold">Alleged:</span> {item.alleged}
+          </p>
+          {item.whistleblower && (
+            <p class="text-muted mt-2 text-sm">
+              <span class="text-fg font-semibold">Whistleblower’s share:</span> {item.whistleblower}
+              .
+            </p>
+          )}
+          <p class="text-muted mt-auto pt-4 text-xs">
+            Source:{' '}
+            <a href={item.url} class="link" rel="noopener noreferrer">
+              Department of Justice release<span class="sr-only">, {item.name}</span>
+            </a>
+          </p>
+        </li>
+      ))}
+    </ul>
+    <div class="prose mt-8">
+      <p>
+        In each release the Department said the claims resolved are allegations only and that there
+        has been no determination of liability. The allegations in two of these cases included
+        missing or inadequate system security plans and plans of action and milestones.
+      </p>
+      <p>
+        <strong>You make the affirmation. We help you check the records behind it.</strong>
+      </p>
+    </div>
+  </Section>
+
+  <Section
+    id="ways-to-work"
+    tone="surface"
+    eyebrow="Ways to work with us"
+    title="Consulting, vCISO and cyber GRC"
+    lede="On their own or alongside your NIST SP 800-171 and CMMC work, for any small or mid-size business."
+  >
+    <ul class="mt-10 grid gap-6 md:grid-cols-3" data-reveal="stagger">
+      {offers.map((offer) => (
+        <li class="card bg-bg flex flex-col">
+          <span class="icon-tile">
+            <Icon name={offer.icon} class="h-5 w-5" />
+          </span>
+          <h3 class="mt-5 text-lg font-semibold">{offer.title}</h3>
+          <p class="text-muted mt-2 text-sm leading-relaxed">{offer.text}</p>
+          {offer.note && <p class="mt-4 text-sm font-semibold">{offer.note}</p>}
+          <p class="mt-auto flex flex-col gap-2 pt-4 text-sm">
+            {offer.links.map((link) => (
+              <a href={link.href} class="link">
+                {link.text}
+              </a>
+            ))}
+          </p>
+        </li>
+      ))}
+    </ul>
+  </Section>
+
+  <Section id="limits" eyebrow="Plain limits" title="What we do not do">
+    <ul class="prose mt-6 list-disc space-y-2 pl-6">
+      {limits.map((item) => (
+        <li>
+          <strong>{item.lead}</strong> {item.text}
+        </li>
+      ))}
+      <li>
+        <strong>Hold your CUI.</strong> Please do not send controlled unclassified information to
+        Direwolf. See the{' '}
+        <a href="/compliance/#cui" class="link">
+          note on CUI on our Compliance page
+        </a>
+        .
+      </li>
+    </ul>
+    <div class="card mt-10 max-w-3xl">
+      <h3 class="font-semibold">Direwolf’s own standing: Pursuing CMMC Level 2</h3>
+      <p class="text-muted mt-2 text-sm leading-relaxed">
+        Direwolf is preparing for a CMMC Level 2 assessment. See our{' '}
+        <a href="/compliance/" class="link">
+          Compliance page
+        </a>{' '}
+        for exactly what we claim and what we do not.
+      </p>
+    </div>
+  </Section>
+
+  <div class="container-x">
+    <div class="text-muted max-w-3xl space-y-2 text-xs">
+      <p>
+        Readiness support only. Direwolf does not certify organizations and is not an assessor. We
+        do not promise an assessment result or a contract award.
+      </p>
+      <p>
+        This page is general information, not legal advice. Ask your contracting officer or counsel
+        which clauses apply to you.
+      </p>
+      <p>
+        Program status last checked <time datetime={statusChecked.iso}>{statusChecked.label}</time>.
+      </p>
+    </div>
+  </div>
+
+  <CallToAction
+    title="Talk to us about NIST SP 800-171 and CMMC"
+    text="Tell us about your contracts and where you stand, and we will recommend where to start and send you a quote."
+    {contactHref}
+  />
+</BaseLayout>

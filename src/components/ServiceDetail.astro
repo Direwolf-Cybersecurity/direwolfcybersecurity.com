@@ -1,0 +1,58 @@
+---
+/**
+ * The shared tail of a detailed service: the "Who it is for" line, the call-to-action row (Request
+ * a quote, which preselects the service's contact-form topic, or "Ask about ..." with a price once
+ * one is set in src/data/pricing.ts), an optional "Learn more" link to the service's own page, and
+ * the service's footnote. Used on the Services page inside each group (src/pages/services.astro)
+ * and on each dedicated service page under /services/, so the wording and the price/quote logic
+ * live in one place rather than being copied. Every string comes from the service's row in
+ * docs/claims-register.md (rows A1-A4, A6-A9, C5); this component adds no copy and no CSS of its
+ * own, reusing classes other pages and components already use.
+ */
+import type { Service } from '../data/services';
+
+interface Props {
+  service: Service;
+  /** Formatted price, or undefined while the product has none (row P1: "Contact us"). */
+  price?: string;
+  /** The service name in lower case, for the quote link's accessible label. */
+  shortName: string;
+  /** When set, a "Learn more" link to the service's dedicated page (the Services page sets it). */
+  learnMoreHref?: string;
+}
+
+const { service, price, shortName, learnMoreHref } = Astro.props;
+---
+
+<div class="mt-10" data-reveal>
+  <p class="max-w-3xl">
+    <span class="font-semibold">Who it is for:</span>{' '}
+    <span class="text-muted">{service.whoItIsFor}</span>
+  </p>
+  <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+    <a href={`/contact/?topic=${service.id}`} class="btn btn-primary">
+      {price ? (
+        `Ask about ${shortName}`
+      ) : (
+        <>
+          Request a quote<span class="sr-only"> for {shortName}</span>
+        </>
+      )}
+    </a>
+    {price && <p class="text-muted text-sm">{price}</p>}
+    {learnMoreHref && (
+      <a href={learnMoreHref} class="link">
+        Learn more<span class="sr-only"> about {shortName}</span>
+      </a>
+    )}
+  </div>
+  {service.footnote && (
+    <p class="text-muted mt-6 max-w-prose text-xs">
+      {service.footnote} See our{' '}
+      <a href="/compliance/" class="link">
+        Compliance page
+      </a>{' '}
+      for the current status of the CMMC program.
+    </p>
+  )}
+</div>

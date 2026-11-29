@@ -8,7 +8,7 @@ import ImageSlot from '../components/ImageSlot.astro';
 import Icon from '../components/Icon.astro';
 import StatsBand from '../components/StatsBand.astro';
 import SystemFlow from '../components/SystemFlow.astro';
-import { services, moreServices } from '../data/services';
+import { services, moreServices, detailPages } from '../data/services';
 import { hasImage } from '../data/images';
 import { shownEngagements } from '../data/engagements';
 import type { IconName } from '../data/icons';
@@ -26,25 +26,61 @@ import { PLATFORM_LIVE, signupUrl } from '../config';
  * (launch runbook G20) takes its second branch; "around the clock" describes only the AI's work,
  * and the oversight carries no person, team or hours. The "How it works" steps name the same
  * roles (analysts triage, responders contain).
- * Every claim is in docs/claims-register.md (rows F1, F5, A1-A4, A6-A8, C1, C5, R2-R5, S-STAT-2,
- * S-STAT-3, S-STAT-6, W6). While the platform is not in service the
- * hero's primary button is "Contact us" (row W6: no early access, owner direction 2026-10-27).
- * After the four core service cards, four of the other services are linked tags (`homeTag`,
- * rows R2-R5; owner decision 2026-10-29: every service is current, with no roadmap) with a link
- * to all of them on Services, so they do not outweigh the four cards (design-direction rule 6).
+ *
+ * Owner review 2026-11-28 (of Home and Services): the Services section shows FIVE core cards, each
+ * linking to its own dedicated page (the four featured services to their pages under /services/,
+ * compliance readiness to the NIST SP 800-171 and CMMC page), with the fifth, "Consulting and
+ * vCISO", after compliance readiness (claims register row A10; its summary draws on rows R8 and
+ * R11). The separate "NIST SP 800-171 and CMMC" block that used to sit after the services is gone:
+ * the Compliance readiness card now carries that link (row N1). The hero's proof-point strip is
+ * gone too; the SDVOSB credential stays under "Why Direwolf" ("Veteran-owned", row F1).
+ *
+ * Every claim is in docs/claims-register.md (rows F1, F5, A1-A4, A6-A10, C1, C5, N1, R2-R5, R8,
+ * R11, S-STAT-2, S-STAT-3, S-STAT-6, W6). While the platform is not in service the hero's primary
+ * button is "Contact us" (row W6: no early access, owner direction 2026-10-27). After the five
+ * core cards, four of the other services are linked tags (`homeTag`, rows R2-R5; owner decision
+ * 2026-10-29: every service is current, with no roadmap) with a link to all of them on Services,
+ * so they do not outweigh the cards (design-direction rule 6).
  *
  * Motion (motion system v2, 2026-10-28; docs/design-direction.md): one high-novelty moment per
- * viewport. The hero plays once at load (CSS only, at rest by 2.0 s; its text never moves), the
- * statistics count up, and "How it works" is the flow (src/components/SystemFlow.astro, its
- * strings in src/data/flow.ts, register row D1), which plays once when it comes into view; the
- * statistics band and the services sit between the two. The services grid's link cards catch
- * light under the pointer (`data-spotlight`) and the Why Direwolf icons draw as they are
- * revealed, except those beside status or compliance wording (motion copy rule 9: no animated
- * checks or seals on status or compliance content), which stay static, as does the hero's
- * veteran-owned proof icon. Section order is today's (motion gate 5 would move "How it works" up
- * to directly after the statistics band).
+ * viewport. The hero plays once at load (CSS only, at rest by 2.0 s; its text never moves: only
+ * the image settles and the eyebrow sweeps), the statistics count up, and "How it works" is the
+ * flow (src/components/SystemFlow.astro, its strings in src/data/flow.ts, register row D1), which
+ * plays once when it comes into view; the statistics band and the services sit between the two.
+ * The services grid's link cards catch light under the pointer (`data-spotlight`) and the Why
+ * Direwolf icons draw as they are revealed, except those beside status or compliance wording
+ * (motion copy rule 9: no animated checks or seals on status or compliance content), which stay
+ * static. Section order is today's (motion gate 5 would move "How it works" up to directly after
+ * the statistics band).
  */
 const homeMore = moreServices.filter((item) => item.homeTag);
+
+/*
+ * The five core service cards (owner review 2026-11-28). The four featured services keep their
+ * approved summaries from src/data/services.ts (rows A1/A6, A4, A7, C5); each card links to its own
+ * dedicated page (`detailPages`, shared with the Services page's "Learn more" links, row A10): the
+ * four featured services to their pages under /services/, and compliance readiness to the NIST SP
+ * 800-171 and CMMC page. The fifth card, "Consulting and vCISO", comes after compliance readiness
+ * and links to /services/consulting-and-vciso/; its summary is new Home wording drawn from the risk
+ * analysis (row R8) and the fractional security officer / vCISO (row R11), registered in row A10,
+ * and carries R11's "on request, after a scoping call" qualifier. Five across is cramped, so the
+ * grid runs three then two from lg up (design rule 6).
+ */
+const coreCards: { name: string; href: string; icon: IconName; summary: string }[] = [
+  ...services.map((service) => ({
+    name: service.name,
+    href: detailPages[service.id],
+    icon: service.icon,
+    summary: service.summary,
+  })),
+  {
+    name: 'Consulting and vCISO',
+    href: '/services/consulting-and-vciso/',
+    icon: 'compass',
+    summary:
+      'A risk analysis of your business, and a fractional security officer (vCISO) on request, after a scoping call.',
+  },
+];
 
 /*
  * Hero: the owner's image (src/assets/images/hero.webp, composed with an empty dark left third
@@ -53,6 +89,15 @@ const homeMore = moreServices.filter((item) => item.homeTag);
  * (640 px) up the text column is capped at 58% of the container so it stays clear of the shield;
  * on narrower phones the shield sits centred and low, behind a stronger scrim. Without the image
  * the hero is a little shorter: text on the CSS glow backdrop.
+ *
+ * The hero is vertically centred from sm up (`sm:items-center`). When the proof-point strip was
+ * removed on 2026-11-28 the text block grew shorter and re-centred, dropping the subhead onto the
+ * brighter shield at 768-1060 px (npm run hero-contrast). The block now reserves `md:pb-24` of empty
+ * space below the buttons from md up, about the removed strip's footprint, so the centred block
+ * keeps roughly its old height and the subhead stays in its proven-dark position. `md:pb-24` is
+ * already in the stylesheet (CallToAction uses it), so this adds no CSS. The narrower sm range
+ * (640-767 px) passed without it and phones are top-anchored, so neither needs a reserve; it is
+ * applied only over the image (`withHeroImage`), where the contrast gate runs.
  */
 const withHeroImage = hasImage('hero');
 
@@ -62,17 +107,6 @@ const heroEdgeLight = false;
 const heroHeight = withHeroImage
   ? 'pb-24 sm:flex sm:min-h-[36rem] sm:items-center sm:py-16 md:min-h-[38rem] md:py-20 lg:min-h-[40rem] lg:py-24'
   : 'pb-10 lg:flex lg:min-h-[30rem] lg:items-center lg:py-24';
-
-// Three proof points, the first saying what no other Home section says (the subhead already says
-// the AI SOC works every alert; the EDR card and Detect step do not name the operating systems),
-// each with its own icon. The first two icons draw at load; the third, beside an ownership status,
-// stays static (motion copy rule 9). Keep three: with two, the hero is shorter from about 960 px
-// up, the image reframes, and the subhead's second line drops below 4.5:1 at 960-1060 px.
-const proofPoints: { icon: IconName; text: string }[] = [
-  { icon: 'cpu', text: 'EDR for Windows, macOS and Linux' },
-  { icon: 'crosshair', text: 'Penetration tests with a written report' },
-  { icon: 'badge-check', text: 'Service-disabled veteran-owned' },
-];
 
 // `draw: false`: static beside status or compliance wording (motion copy rule 9).
 const reasons: { icon: IconName; title: string; text: string; draw?: false }[] = [
@@ -112,7 +146,7 @@ const reasons: { icon: IconName; title: string; text: string; draw?: false }[] =
   >
     <ImageSlot id="hero" variant="backdrop" glint={heroEdgeLight} />
     <div class:list={['container-x relative z-10 pt-14 md:pt-20', heroHeight]}>
-      <div class:list={['max-w-xl', withHeroImage && 'sm:max-w-[min(36rem,58%)]']}>
+      <div class:list={['max-w-xl', withHeroImage && 'sm:max-w-[min(36rem,58%)] md:pb-24']}>
         <p class="eyebrow accent-sweep">AI-driven managed security</p>
         <h1
           id="hero-heading"
@@ -141,38 +175,21 @@ const reasons: { icon: IconName; title: string; text: string; draw?: false }[] =
             See services
           </a>
         </div>
-        <ul class="hero-proof mt-10 flex flex-col gap-3 text-sm sm:flex-row sm:flex-wrap sm:gap-x-6">
-          {proofPoints.map((point, index) => (
-            <li class="flex items-center gap-2">
-              <Icon
-                name={point.icon}
-                class="text-accent h-5 w-5"
-                draw={index < 2 ? ((index + 1) as 1 | 2) : false}
-              />
-              <span>{point.text}</span>
-            </li>
-          ))}
-        </ul>
       </div>
     </div>
   </section>
 
   <StatsBand />
 
-  <Section id="services" eyebrow="Services" title="Four core services. One security partner.">
+  <Section id="services" eyebrow="Services" title="Five core services. One security partner.">
     <div
-      class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4"
+      class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
       data-reveal="stagger"
       data-spotlight
     >
-      {services.map((service) => (
-        <Card
-          title={service.name}
-          href={`/services/#${service.id}`}
-          icon={service.icon}
-          titleClass="lg:min-h-[3.5rem]"
-        >
-          <p>{service.summary}</p>
+      {coreCards.map((card) => (
+        <Card title={card.name} href={card.href} icon={card.icon} titleClass="lg:min-h-[3.5rem]">
+          <p>{card.summary}</p>
         </Card>
       ))}
     </div>

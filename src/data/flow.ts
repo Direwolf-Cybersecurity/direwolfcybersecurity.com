@@ -47,11 +47,19 @@ export const flowSteps: FlowStep[] = [
 /** The frame's legend (aria-hidden; row A1's name). */
 export const flowLegend = 'Direwolf AI SOC';
 
+/**
+ * The flow's pause / play control (row D1). The run loops while playing; the control lets a
+ * visitor stop the motion (WCAG 2.2.2), so the label is the action it will take: "Pause" while
+ * the flow is playing, "Play" while it is stopped. `srSuffix` completes the accessible name.
+ */
+export const flowControl = {
+  pauseLabel: 'Pause',
+  playLabel: 'Play',
+  srSuffix: ' the animation',
+} as const;
+
 /** The oversight node (rows A2 / A8 Platform form; shown only once motion gate 2b closes). */
 export const oversight = {
   shown: false,
   text: 'Human oversight from Direwolf',
 } as const;
-
-/** The figure's caption: the flow is an illustration, not a live view (row D1). */
-export const flowCaption = 'Illustrative. Not live data.';

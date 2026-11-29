@@ -3,7 +3,8 @@
  * A Lucide UI icon (src/data/icons.ts), inlined as SVG. Decorative: always aria-hidden, so put
  * the meaning in adjacent text. `draw` gives every shape pathLength="1" so the stroke can draw
  * itself in once (src/styles/global.css, off with reduced motion): 1 and 2 draw on load, staggered
- * (`.icon-draw`, the Home hero's first two proof points); `'reveal'` draws when the icon's
+ * (`.icon-draw`; currently unused, the Home hero proof points that used them were removed on
+ * 2026-11-28); `'reveal'` draws when the icon's
  * `data-reveal` item is revealed on scroll (`.icon-draw-reveal`), and never for an item already
  * on screen at load. Without JavaScript and with reduced motion every icon is fully drawn. Never
  * draw an icon beside status or compliance wording (motion copy rule 9: no animated checks or
